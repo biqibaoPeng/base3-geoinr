@@ -1,0 +1,1 @@
+{"k": null, "fold": null, "seed": 42, "n_i": 4472, "n_u": 10706, "n_grid": 4914, "seconds_epoch": 0.061823913694173095, "LI": 0.01187544409185648, "Lglobal": 0.0061655193567276, "epochs": 5000, "LU": 0.0010528101120144129, "split_source": "marker_subset and unit_subset", "seed_use": "initialization only"}
