@@ -1,5 +1,6 @@
 """Download and verify the published GeoINR checkpoint archives."""
 import argparse
+import csv
 import hashlib
 from pathlib import Path, PurePosixPath
 import shutil
@@ -37,13 +38,17 @@ def obtain(path, digest, offline):
     return path
 
 
-def restore(path, expected, seen):
+def restore(path, expected, selected):
+    seen = set()
     with tarfile.open(path) as archive:
         for item in archive:
             relative = PurePosixPath(item.name)
             if (relative.is_absolute() or ".." in relative.parts or not item.isfile()
                     or item.name not in expected or item.name in seen):
                 raise ValueError(f"Unexpected archive member: {item.name}")
+            seen.add(item.name)
+            if item.name not in selected:
+                continue
             target = VERIFIED.joinpath(*relative.parts)
             if not target.resolve().is_relative_to(VERIFIED.resolve()):
                 raise ValueError(f"Checkpoint path escapes verified/: {item.name}")
@@ -55,7 +60,17 @@ def restore(path, expected, seen):
                 if sha256(partial) != expected[item.name]:
                     raise ValueError(f"Checkpoint checksum differs: {item.name}")
                 partial.replace(target)
-            seen.add(item.name)
+    if seen != expected.keys():
+        raise ValueError(f"Checkpoint inventory differs: {path.name}")
+
+
+def release_index(expected, archives):
+    with (ARTIFACTS / "weight-volumes.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    index = {row["checkpoint"]: row["volume"] for row in rows}
+    if len(rows) != len(index) or index.keys() != expected.keys() or set(index.values()) != archives.keys():
+        raise ValueError("Checkpoint volume index differs from the manifests")
+    return index
 
 
 def main():
@@ -63,22 +78,28 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / "release-assets")
     parser.add_argument("--offline", action="store_true", help="Use archives already in --cache")
     parser.add_argument("--verify-only", action="store_true", help="Verify weights already restored under verified/")
+    parser.add_argument("--model", action="append", metavar="PATH",
+                        help="Restore only this checkpoint path relative to verified/ (repeatable)")
     args = parser.parse_args()
     expected = manifest(ARTIFACTS / "weights.sha256")
     if len(expected) != 242:
         raise ValueError("The archived experiment contains exactly 242 checkpoints.")
+    selected = set(args.model) if args.model else set(expected)
+    unrecognized = sorted(selected - expected.keys())
+    if unrecognized:
+        parser.error("unknown checkpoint: " + ", ".join(unrecognized))
     if args.verify_only:
-        for name, digest in expected.items():
-            if sha256(VERIFIED / name) != digest:
+        for name in sorted(selected):
+            if sha256(VERIFIED / name) != expected[name]:
                 raise ValueError(f"Checkpoint checksum differs: {name}")
     else:
+        archives = manifest(ARTIFACTS / "release-assets.sha256")
+        index = release_index(expected, archives)
         args.cache.mkdir(parents=True, exist_ok=True)
-        seen = set()
-        for name, digest in manifest(ARTIFACTS / "release-assets.sha256").items():
-            restore(obtain(args.cache / name, digest, args.offline), expected, seen)
-        if seen != expected.keys():
-            raise ValueError("The release is missing one or more checkpoints.")
-    print(f"Verified {len(expected)} checkpoints")
+        for volume in sorted({index[model] for model in selected}):
+            members = {model: expected[model] for model in index if index[model] == volume}
+            restore(obtain(args.cache / volume, archives[volume], args.offline), members, selected)
+    print(f"Verified {len(selected)} checkpoints")
 
 
 if __name__ == "__main__":

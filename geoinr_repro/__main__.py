@@ -14,15 +14,14 @@ def verify(include_weights):
             path = restore_weights.VERIFIED / name
             if restore_weights.sha256(path) != digest:
                 raise ValueError(f"Checkpoint checksum differs: {name}")
-    checks = ["report", "verify_all", "influence"]
-    if include_weights:
-        checks.extend(("verify_controls", "check_legacy_cpu"))
-    checks.extend(("verify_followup", "cv_dominant", "verify_historical", "verify_topography", "summary"))
+    checks = ("report", "verify_all", "influence", "verify_controls", "check_legacy_cpu",
+              "verify_followup", "cv_dominant", "verify_historical", "verify_topography", "summary")
+    weight_checks = {"verify_controls", "check_legacy_cpu", "verify_followup", "verify_historical"}
     env = os.environ.copy()
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(restore_weights.ROOT), env.get("PYTHONPATH"))))
     for module in checks:
         command = [sys.executable, "-m", f"geoinr_repro.reporting.{module}"]
-        if not include_weights and module in ("verify_followup", "verify_historical"):
+        if not include_weights and module in weight_checks:
             command.append("--metrics-only")
         subprocess.run(command, cwd=restore_weights.VERIFIED, env=env, check=True)
     print("Report:", restore_weights.VERIFIED / "RESULTS.md")

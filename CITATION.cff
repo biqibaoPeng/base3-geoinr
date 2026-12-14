@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "Please cite this software release when using the reproduction code or results. Cite the original GeoINR article when describing the method."
+title: "GeoINR 1.0 reproduction code and experimental artifacts"
+type: software
+authors:
+  - name: "base3-geoinr contributors"
+version: "1.0.0"
+date-released: 2026-12-14
+repository-code: "https://github.com/biqibaoPeng/base3-geoinr"
+url: "https://github.com/biqibaoPeng/base3-geoinr/tree/v1.0.0"
+license: MIT
+references:
+  - type: article
+    title: "GeoINR 1.0: an implicit neural network approach to three-dimensional geological modelling"
+    authors:
+      - given-names: Michael
+        family-names: Hillier
+      - given-names: Florian
+        family-names: Wellmann
+      - given-names: Eric A.
+        family-names: de Kemp
+      - given-names: Boyan
+        family-names: Brodaric
+      - given-names: Ernst
+        family-names: Schetselaar
+      - given-names: Karine
+        family-names: Bédard
+    journal: Geoscientific Model Development
+    volume: 16
+    issue: 23
+    start: 6987
+    end: 7012
+    year: 2023
+    doi: 10.5194/gmd-16-6987-2023

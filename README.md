@@ -1,6 +1,8 @@
 # GeoINR 1.0 复现实验
 
-本仓库整理了 GeoINR 论文的两项案例、逐折测试距离、训练曲线和补充对照。全量训练距离、约束损失和地质体积相似度接近论文。交叉验证仍有部分均值及最大折误差未达到原文水平。每项结果的原文值、复现值和计算口径都在[完整对照报告](reports/RESULTS.md)中。
+本仓库提供 GeoINR 1.0 的独立复现代码和实验结果，涵盖盆地与露头两个案例。全量训练距离、约束损失和地质体积相似度接近论文。交叉验证仍有部分均值及最大折误差未达到原文水平。[完整对照报告](reports/RESULTS.md)
+
+**English summary.** This repository contains a versioned reproduction of the two GeoINR 1.0 case studies. Saved metrics can be verified on a CPU. Training the models from scratch requires an NVIDIA GPU. The report documents the agreement for full-data fits and the remaining differences in cross-validation. [Data provenance in English](data/README.md) · [Checkpoint guide in English](artifacts/README.md)
 
 原文为 Hillier 等人发表于 *Geoscientific Model Development* 的 GeoINR 1.0。代码和数据取自作者公开项目，原始许可随仓库保留。[论文](https://doi.org/10.5194/gmd-16-6987-2023) · [原始项目](https://github.com/MichaelHillier/GeoINR) · [Zenodo 归档](https://zenodo.org/records/8352541) · [许可](licenses/License_en.txt)
 
@@ -18,12 +20,12 @@
 
 | 目录 | 内容 |
 |---|---|
-| `data/` | 作者公开代码和地质输入的原始快照，及公开训练子集的行号 |
+| `data/` | 作者公开代码和地质输入的原始快照、公开训练子集的行号及数据来源说明 |
 | `geoinr_repro/` | 数据准备、训练、测距、对照实验、报告生成和归档恢复模块 |
 | `scripts/` | 主实验、环境安装和旧环境对照的 Bash 入口 |
 | `requirements/`、`licenses/` | 运行依赖和上游许可 |
 | `reports/` | 论文对照报告和便于查看的汇总 CSV |
-| `artifacts/` | 原始逐点距离、逐折索引、损失曲线与校验清单 |
+| `artifacts/` | 逐点距离、逐折索引、损失曲线、权重分卷索引与校验清单 |
 
 归档包含 1,498 个原始记录。242 份权重保存在 GitHub Release，下载后按试验目录对应到这些记录。
 
@@ -34,6 +36,7 @@
 ```bash
 git clone https://github.com/biqibaoPeng/base3-geoinr.git
 cd base3-geoinr
+git switch --detach v1.0.0
 python -m pip install numpy==1.26.4
 python -m geoinr_repro verify
 ```
@@ -43,8 +46,19 @@ python -m geoinr_repro verify
 核对程序会先解开记录包，并将复算结果写入 `verified/`。需要载入模型或进行完整的权重校验时，在仓库根目录运行下面的命令。下载文件暂存在 `release-assets/`，解包至 `verified/` 中相应的试验目录。若已手动下载到同一目录，给第一条命令加 `--offline` 即可。各压缩包和每份权重分别进行 SHA-256 校验。
 
 ```bash
+# 仅恢复表 2 的两份全量模型
+python -m geoinr_repro.artifacts.restore_weights --model paper/i/weights.pt --model paper/iu/weights.pt
+
+# 恢复全部 242 份权重并核对
 python -m geoinr_repro.artifacts.restore_weights
 python -m geoinr_repro verify --weights
+```
+
+如果只需重算图 11，可以使用归档中的体素预测，无需重新训练。准备 Gocad 参考网格后运行以下命令，复算结果会写入 `verified/volume.json`。[参考文件说明及校验值](data/README.md)
+
+```bash
+python -m geoinr_repro restore-records
+python -m geoinr_repro.evaluation.volume --run-directory verified --refs refs
 ```
 
 ## 2. 在 GPU 上从头训练
@@ -144,3 +158,9 @@ python -u -c 'import torch, runpy; assert torch.set_flush_denormal(True); runpy.
 - 孤立观测点 3519 对部分交叉验证折的影响较大。默认与扩大范围结果都保留了该点和其余测试点。扩大范围后部分折均值接近原文，八组的均值及范围仍无法同时匹配。[逐点核对](reports/cv_dominant.csv)
 
 每组 `train.json` 和 `eval.json` 保存运行指标，`curve.npy` 或 `curve.json` 保存逐轮损失，`split.npz` 保存训练和测试行号，`distances.npz` 保存测点行号、层位、等值面值与距离。行号、折编号均从 0 开始。
+
+## 4. 引用与许可
+
+引用本仓库的代码或复现实验结果时，使用版本标签 `v1.0.0` 和机器可读的引用信息。介绍 GeoINR 方法时，请同时引用 Hillier 等人的原论文。[本仓库引用信息](CITATION.cff) · [GeoINR 原论文](https://doi.org/10.5194/gmd-16-6987-2023)
+
+本仓库编写的复现代码使用 MIT 许可。上游代码和数据沿用其各自的来源与许可，原始声明保留在快照和 `licenses/`。图 11 使用的参考网格由加拿大地质调查局发布。[复现代码许可](LICENSE) · [上游许可](licenses/License_en.txt) · [数据来源](data/README.md)
