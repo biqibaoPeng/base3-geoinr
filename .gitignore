@@ -9,9 +9,11 @@ __pycache__/
 *.pt
 *.tar
 *.tar.gz
-!/source.tar.gz
+!/data/geoinr-upstream.tar.gz
+!/artifacts/experiment-records.tar.gz
+/verified/
+/published_split.npz
 *.log
-!/verified/**/cpu_legacy.log
 /archive/
 /buffer05/
 /buffer05_5000/

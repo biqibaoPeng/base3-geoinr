@@ -1,1 +1,0 @@
-{"k": 2, "fold": 0, "seed": 42, "n_i": 2354, "n_u": 5635, "n_grid": 4914, "seconds_epoch": 0.051968313916772604, "LI": 0.009505385532975197, "Lglobal": 0.0059614963829517365, "epochs": 5000, "LU": 0.0010284502059221268, "archive": true, "grid_gradient": true, "scale_on": "interface"}

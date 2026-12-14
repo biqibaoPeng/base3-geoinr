@@ -1,1 +1,0 @@
-{"epochs": 5000, "seconds_epoch": 0.9826512845523655, "LI": 0.011931365355849266, "LU": 0.0, "Lglobal": 0.00464524794369936, "n_i": 4472, "n_u": 0, "n_grid": 4914, "split_source": "public subsets", "torch": "2.8.0+cu128"}
